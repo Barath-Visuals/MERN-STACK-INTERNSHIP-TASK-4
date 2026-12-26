@@ -1,181 +1,49 @@
-# Notely API Documentation
 
-Base URL: `http://localhost:5000`
+## 8. Real-Time Communication — Socket.io
 
-All request and response bodies use JSON unless otherwise specified.
+Notely uses Socket.io for real-time note change notifications.
 
-## 1. Authentication
+### Connection
 
-Authentication endpoints are rate-limited.
+The frontend connects to the backend Socket.io server using:
 
-### Register User
+`VITE_API_URL`
 
-**POST** `/api/auth/register`
+### Event
 
-Request body:
-
-```json
-{
-  "name": "Test User",
-  "email": "test@example.com",
-  "password": "Test@12345"
-}
-```
-
-Description: Creates a new user account. Passwords are hashed before being stored.
-
-### Login User
-
-**POST** `/api/auth/login`
-
-Request body:
-
-```json
-{
-  "email": "test@example.com",
-  "password": "Test@12345"
-}
-```
-
-Description: Authenticates a user and provides a JWT token for accessing protected routes.
-
-## 2. Authentication Header
-
-All notes endpoints require a valid JWT token.
-
-Include the following header:
-
-```http
-Authorization: Bearer YOUR_JWT_TOKEN
-```
-
-Requests without a valid token are rejected.
-
-## 3. Notes Management
-
-### Get All Notes
-
-**GET** `/api/notes`
-
-Returns notes belonging to the authenticated user. Admin users can retrieve notes across users.
-
-Optional query parameters:
-
-| Parameter | Description |
+| Event | Description |
 |---|---|
-| `search` | Search notes by title or content |
-| `tag` | Filter notes by tag |
-| `page` | Page number |
-| `limit` | Number of notes per page (maximum 50) |
+| `notes:changed` | Notifies connected clients that a note has changed |
 
-Example:
+The backend emits `notes:changed` after:
+- Creating a note
+- Updating a note
+- Deleting a note
 
-```http
-GET /api/notes?search=project&tag=work&page=1&limit=10
-```
+### Client behavior
 
-Successful response:
+When the frontend receives `notes:changed`, it fetches the latest notes using the authenticated REST API.
 
-```json
-{
-  "data": [],
-  "page": 1,
-  "total": 0,
-  "pages": 0
-}
-```
+The event does not contain note content or private note data.
 
-### Create Note
+## 9. Performance Improvements
 
-**POST** `/api/notes`
+- Debounced search input to reduce unnecessary API requests.
+- MongoDB indexes for frequently used queries, where configured.
+- Pagination to limit the number of notes retrieved per request.
+- React performance optimizations, where implemented.
 
-Request body:
+## 10. Deployment Configuration
 
-```json
-{
-  "title": "My First Note",
-  "content": "This is my first note.",
-  "tags": ["personal", "work"]
-}
-```
+### Backend environment variables
 
-Description: Creates a note associated with the authenticated user.
+- `PORT`
+- `MONGO_URI`
+- `JWT_SECRET`
+- `CLIENT_URL`
 
-### Update Note
+### Frontend environment variable
 
-**POST** `/api/notes/:id`
+- `VITE_API_URL`
 
-Replace `:id` with the note ID.
-
-Request body:
-
-```json
-{
-  "title": "Updated Note",
-  "content": "Updated note content.",
-  "tags": ["updated", "work"]
-}
-```
-
-Description: Updates an existing note. Only the note owner can update it.
-
-### Delete Note
-
-**DELETE** `/api/notes/:id`
-
-Replace `:id` with the note ID.
-
-Description:
-- Users can delete their own notes.
-- Admin users can delete notes belonging to any user.
-
-## 4. Note Data Structure
-
-Each note contains:
-
-| Field | Type | Description |
-|---|---|---|
-| `_id` | ObjectId | Unique note identifier |
-| `title` | String | Note title (3–120 characters) |
-| `content` | String | Note content |
-| `tags` | Array | Note tags |
-| `owner` | ObjectId | Reference to the note owner |
-| `createdAt` | Date | Creation timestamp |
-| `updatedAt` | Date | Last update timestamp |
-
-## 5. Validation Rules
-
-- Title is required and must contain at least 3 characters.
-- Title cannot exceed 120 characters.
-- Content is required and cannot be empty.
-- Tags must be provided as an array.
-- A maximum of 10 tags is allowed.
-- Each tag must contain up to 30 characters.
-
-## 6. HTTP Status Codes
-
-| Status | Meaning |
-|---|---|
-| 200 | Request successful |
-| 201 | Resource created |
-| 400 | Invalid request or validation error |
-| 401 | Unauthorized or invalid authentication |
-| 403 | Forbidden — insufficient permissions |
-| 404 | Resource or route not found |
-| 500 | Internal server error |
-
-## 7. Security
-
-- JWT-based authentication.
-- Password hashing with bcrypt.
-- Protected notes routes.
-- Ownership-based authorization.
-- Admin permissions for cross-user note access.
-- Authentication rate limiting.
-- Server-side input validation.
-- Centralized error handling.
-
----
-
-**Project:** Notely — MERN Notes Management Application  
-**Development API:** `http://localhost:5000`
+For production, `CLIENT_URL` must match the deployed frontend origin, and `VITE_API_URL` must point to the deployed backend.

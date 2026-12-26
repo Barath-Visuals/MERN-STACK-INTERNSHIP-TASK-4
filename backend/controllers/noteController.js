@@ -1,6 +1,7 @@
 
 import Note from '../models/Note.js'
 
+// CREATE NOTE
 export const createNote = async (req, res, next) => {
     try {
         const { title, content, tags = [] } = req.body
@@ -19,6 +20,9 @@ export const createNote = async (req, res, next) => {
             owner: req.user._id,
         })
 
+        // Broadcast note creation
+        req.app.get('io').emit('notes:changed')
+
         return res.status(201).json({
             success: true,
             message: 'Note created successfully.',
@@ -29,6 +33,8 @@ export const createNote = async (req, res, next) => {
     }
 }
 
+
+// GET NOTES
 export const getNotes = async (req, res, next) => {
     try {
         const {
@@ -44,16 +50,12 @@ export const getNotes = async (req, res, next) => {
             Math.max(1, parseInt(limit, 10) || 10)
         )
 
-        // Build database query
         const query = {}
 
-        // Normal users see only their own notes.
-        // Admins can see all notes.
         if (req.user.role !== 'admin') {
             query.owner = req.user._id
         }
 
-        // Search title and content
         if (search.trim()) {
             const searchRegex = new RegExp(
                 search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
@@ -66,18 +68,13 @@ export const getNotes = async (req, res, next) => {
             ]
         }
 
-        // Filter by tag
         if (tag.trim()) {
             query.tags = tag.trim().toLowerCase()
         }
 
-        // Count matching notes
         const total = await Note.countDocuments(query)
-
-        // Calculate pages
         const pages = Math.ceil(total / perPage)
 
-        // Fetch paginated notes
         const notes = await Note.find(query)
             .populate('owner', 'name email')
             .sort({ createdAt: -1 })
@@ -95,6 +92,8 @@ export const getNotes = async (req, res, next) => {
     }
 }
 
+
+// UPDATE NOTE
 export const updateNote = async (req, res, next) => {
     try {
         const { title, content, tags } = req.body
@@ -121,6 +120,9 @@ export const updateNote = async (req, res, next) => {
 
         await note.save()
 
+        // Broadcast note update
+        req.app.get('io').emit('notes:changed')
+
         return res.status(200).json({
             success: true,
             message: 'Note updated successfully.',
@@ -131,6 +133,8 @@ export const updateNote = async (req, res, next) => {
     }
 }
 
+
+// DELETE NOTE
 export const deleteNote = async (req, res, next) => {
     try {
         const note = await Note.findById(req.params.id)
@@ -154,7 +158,12 @@ export const deleteNote = async (req, res, next) => {
             })
         }
 
+        const deletedNoteId = note._id.toString()
+
         await note.deleteOne()
+
+        // Broadcast note deletion
+        req.app.get('io').emit('notes:changed')
 
         return res.status(200).json({
             success: true,

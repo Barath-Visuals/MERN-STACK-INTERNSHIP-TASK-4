@@ -1,9 +1,11 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import api from '../service/api'
+import socket from '../service/socket'
 
 export default function NotesDashboard({ user, onLogout }) {
     const [notes, setNotes] = useState([])
+    const [socketRefresh, setSocketRefresh] = useState(0)
     const [title, setTitle] = useState('')
     const [content, setContent] = useState('')
 
@@ -21,6 +23,7 @@ export default function NotesDashboard({ user, onLogout }) {
     const [noteToDelete, setNoteToDelete] = useState(null)
 
     const [searchQuery, setSearchQuery] = useState('')
+    const [debouncedSearch, setDebouncedSearch] = useState('')
     const [tagFilter, setTagFilter] = useState('')
     const [tagsInput, setTagsInput] = useState('')
 
@@ -30,22 +33,24 @@ export default function NotesDashboard({ user, onLogout }) {
     const [pages, setPages] = useState(0)
 
     // Fetch notes
-    const fetchNotes = async () => {
+    const fetchNotes = useCallback(async () => {
         try {
             setError('')
             setLoading(true)
 
             const response = await api.get('/api/notes', {
                 params: {
-                    search: searchQuery,
+                    search: debouncedSearch,
                     tag: tagFilter,
                     page,
                     limit,
                 }
             })
+
             setNotes(response.data.data)
             setTotal(response.data.total)
             setPages(response.data.pages)
+
         } catch (err) {
             setError(
                 err.response?.data?.message || 'Failed to load notes.'
@@ -53,11 +58,15 @@ export default function NotesDashboard({ user, onLogout }) {
         } finally {
             setLoading(false)
         }
-    }
+    }, [debouncedSearch, tagFilter, page, limit])
 
     useEffect(() => {
-        fetchNotes()
-    }, [searchQuery, tagFilter, page])
+        const timer = setTimeout(() => {
+            fetchNotes()
+        }, 0)
+
+        return () => clearTimeout(timer)
+    }, [fetchNotes, socketRefresh])
 
     // Automatically dismiss toast after 3 seconds
     useEffect(() => {
@@ -69,6 +78,30 @@ export default function NotesDashboard({ user, onLogout }) {
 
         return () => clearTimeout(timer)
     }, [toast])
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchQuery)
+        }, 500)
+
+        return() => clearTimeout(timer)
+    }, [searchQuery])
+
+    // Socket.io connection and real-time event listener
+    useEffect(() => {
+        socket.connect()
+
+        const handleNotesChanged = () => {
+            setSocketRefresh((prev) => prev + 1)
+        }
+
+        socket.on('notes:changed', handleNotesChanged)
+
+        return () => {
+            socket.off('notes:changed', handleNotesChanged)
+            socket.disconnect()
+        }
+    }, [])
 
     // Display toast notification
     const showToast = (type, message) => {
@@ -141,9 +174,9 @@ export default function NotesDashboard({ user, onLogout }) {
             }
 
         } catch (err) {
-            setError(
-                err.response?.data?.message || 'Failed to save note.'
-            )
+            const message = err.response?.data?.message || 'Failed to save note.'
+
+            setError(message)
             showToast('error', message)
         } finally {
             setSaving(false)
@@ -466,7 +499,7 @@ export default function NotesDashboard({ user, onLogout }) {
                                             >
                                                 <div className="flex-1">
                                                     <div className='flex items-center justify-between w-full'>
-                                                        <h3 className="break-words text-lg font-semibold">
+                                                        <h3 className=" break-words text-lg font-semibold">
                                                             {note.title}
                                                         </h3>
                                                         {note.tags?.length > 0 && (
@@ -483,7 +516,7 @@ export default function NotesDashboard({ user, onLogout }) {
                                                         )}
                                                     </div>
 
-                                                    <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-neutral-500">
+                                                    <p className="mt-3 line-clamp-1 whitespace-pre-wrap break-words text-sm leading-7 text-neutral-500">
                                                         {note.content}
                                                     </p>
                                                 </div>

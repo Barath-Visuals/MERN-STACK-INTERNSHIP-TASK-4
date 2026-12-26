@@ -33,6 +33,10 @@ const noteSchema = new mongoose.Schema(
     }
 )
 
+// Indexes for faster note retrieval
+noteSchema.index({ owner: 1, createdAt: -1 })
+noteSchema.index({ owner: 1, tags: 1, createdAt: -1 })
+
 const Note = mongoose.model('Note', noteSchema)
 
 export default Note

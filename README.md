@@ -1,6 +1,7 @@
-# Notely — MERN Notes Management Application
 
-A full-stack notes management application built using the MERN stack. Notely allows users to securely create, view, edit, delete, search, and organize their notes with tags.
+# Notely — Real-Time MERN Notes Application
+
+Notely is a full-stack notes management application developed as part of the MERN Stack Internship. It allows users to create, manage, search, and organize notes with real-time updates.
 
 ## Features
 
@@ -9,60 +10,67 @@ A full-stack notes management application built using the MERN stack. Notely all
 - Password hashing using bcrypt
 - JWT-based authentication
 - Protected API routes
-- Persistent login using localStorage
+- Persistent login
 - Logout functionality
 
 ### Notes Management
 - Create, view, edit, and delete notes
-- Notes are associated with their respective owners
+- User-specific note ownership
 - Admin access to view and delete notes across users
-- Confirmation popup before deleting notes
+- Confirmation before deleting notes
+- Multiple tags per note
 
 ### Search and Organization
 - Search notes by title and content
-- Filter notes using tags
-- Pagination for notes
-- Support for multiple tags per note
+- Filter notes by tags
+- Pagination
+- Debounced search input
 
-### Security and Validation
-- Server-side input validation
-- Title length validation (3–120 characters)
-- Tag validation and limits
+### Real-Time Features
+- Socket.io integration
+- Real-time notifications when notes are created, updated, or deleted
+- Automatic note refresh across connected sessions
+
+### Performance
+- MongoDB query optimization
+- Database indexing (where configured)
+- Debounced search
+- React rendering optimization (where implemented)
+
+### Security
+- JWT authentication
+- Password hashing
 - Ownership-based authorization
-- Centralized error handling middleware
-- Rate limiting on authentication routes
-- Environment variables for sensitive configuration
+- Server-side validation
+- Authentication rate limiting
+- Centralized error handling
 - Configurable CORS
-
-### User Interface
-- Responsive dashboard
-- New Note and Edit Note modals
-- Floating user profile card
-- Success and error toast notifications
-- Loading states
+- Helmet.js security headers (once implemented)
 
 ## Technology Stack
 
-**Frontend**
+### Frontend
 - React
 - Vite
 - Tailwind CSS
 - Axios
+- Socket.io Client
 
-**Backend**
+### Backend
 - Node.js
 - Express.js
 - MongoDB
 - Mongoose
-- JSON Web Token (JWT)
+- Socket.io
+- JSON Web Token
 - bcryptjs
 - express-rate-limit
+- Helmet.js (once implemented)
 
 ## Project Structure
 
 ```text
 MERN Stack Internship Task - 4/
-│
 ├── backend/
 │   ├── config/
 │   ├── controllers/
@@ -71,34 +79,35 @@ MERN Stack Internship Task - 4/
 │   ├── routes/
 │   ├── .env.example
 │   └── server.js
-│
 ├── frontend/
+│   ├── public/
 │   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
+│   │   ├── component/
 │   │   └── service/
 │   └── .env.example
-│
+├── API.md
 └── README.md
 ```
 
-## Installation and Setup
+## Installation
 
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Barath-Visuals/MERN-STACK-INTERNSHIP-TASK-4.git
 cd "MERN Stack Internship Task - 4"
 ```
 
-### 2. Backend Setup
+### 2. Backend setup
 
 ```bash
 cd backend
 npm install
 ```
 
-Create a `.env` file using `.env.example` and configure:
+Create a `.env` file using `.env.example`.
+
+Configure:
 
 ```env
 PORT=5000
@@ -113,11 +122,11 @@ Start the backend:
 npm run dev
 ```
 
-Backend runs at:
+Backend URL:
 
 `http://localhost:5000`
 
-### 3. Frontend Setup
+### 3. Frontend setup
 
 Open another terminal:
 
@@ -126,7 +135,9 @@ cd frontend
 npm install
 ```
 
-Create a `.env` file:
+Create a `.env` file using `.env.example`.
+
+Configure:
 
 ```env
 VITE_API_URL=http://localhost:5000
@@ -138,59 +149,71 @@ Start the frontend:
 npm run dev
 ```
 
-Frontend runs at:
+Frontend URL:
 
 `http://localhost:5173`
 
-## API Endpoints
+## Real-Time Communication
 
-### Authentication
+Socket.io is used to notify connected clients when a note changes.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/auth/register` | Register a user |
-| POST | `/api/auth/login` | Login a user |
+Event:
 
-### Notes
+`notes:changed`
 
-All notes endpoints require a valid JWT token.
+The event is emitted after:
+- Note creation
+- Note update
+- Note deletion
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/notes` | Retrieve notes |
-| POST | `/api/notes` | Create a note |
-| POST | `/api/notes/:id` | Update a note |
-| DELETE | `/api/notes/:id` | Delete a note |
+Clients listen for the event and reload their authorized notes through the protected REST API.
 
-### Notes Query Parameters
+## API Documentation
 
-| Parameter | Description |
+See [API.md](./API.md) for authentication, notes endpoints, request formats, and response details.
+
+## Environment Variables
+
+### Backend
+
+| Variable | Description |
 |---|---|
-| `search` | Search by title or content |
-| `tag` | Filter by tag |
-| `page` | Select page number |
-| `limit` | Set notes per page |
+| PORT | Backend server port |
+| MONGO_URI | MongoDB connection string |
+| JWT_SECRET | JWT signing secret |
+| CLIENT_URL | Allowed frontend origin |
 
-## Database
+### Frontend
 
-MongoDB is used to store user and note information.
+| Variable | Description |
+|---|---|
+| VITE_API_URL | Backend API and Socket.io server URL |
 
-Each note contains:
-- Title
-- Content
-- Tags
-- Owner reference
-- Created and updated timestamps
+Never commit actual `.env` files or credentials.
 
-## Security
+## Testing
 
-- Passwords are stored as hashed values.
-- JWT protects authenticated routes.
-- Users can only edit their own notes.
-- Admins can view and delete notes across users.
-- Server-side validation prevents invalid input.
-- Authentication endpoints are rate-limited.
+The project can be checked using:
+
+```bash
+# Frontend
+npm run lint
+npm run build
+
+# Backend
+npm audit
+```
+
+Additional manual testing includes authentication, note CRUD, search, filtering, pagination, and real-time updates across two browser sessions.
+
+## Deployment
+
+- Frontend: Vercel
+- Backend: Render
+- Database: MongoDB Atlas
+
+Production environment variables must use the deployed frontend and backend URLs.
 
 ## Author
 
-Developed as part of the MERN Stack Internship — Task 5.
+Developed as part of the MERN Stack Internship — Task 6.

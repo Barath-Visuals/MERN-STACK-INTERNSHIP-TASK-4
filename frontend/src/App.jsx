@@ -50,7 +50,7 @@ export default function App () {
                     ? 'Login Successful!'
                     : 'Account created successfully!'
             )
-        } catch (error) {
+        } catch (err) {
             setError(
                 err.response?.data?.message || 'Something went wrong.'
             )
